@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-<!-- Tadeax Studio. Texts in this file are English source keys; assets/i18n-new.js + assets/legacy.js (dictionary T) swap them into cs/es/de/pl/sk. -->
 <html lang="cs">
 <head>
 <meta charset="UTF-8">
@@ -547,6 +546,50 @@ details p{max-width:64ch}
   #aip{left:12px;right:12px;width:auto;bottom:calc(var(--gap,80px) + var(--kb,0px));height:min(560px,calc(var(--vvh,100dvh) - 110px))}
 }
 
+
+/* ===== v3: živé pozadí, UI/UX, chytrá Luna ===== */
+.bgfx{background:radial-gradient(600px 420px at 85% 12%,#9ED9C314,transparent 70%),radial-gradient(520px 520px at 8% 70%,#9ED9C30c,transparent 70%)}
+#dots{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+
+/* světelný kruh sleduje myš na kartách */
+.list li,.plogos li,.board,.depot{background-image:radial-gradient(380px circle at var(--mx,-999px) var(--my,-999px),#9ED9C314,transparent 62%)}
+.depot{background-image:radial-gradient(380px circle at var(--mx,-999px) var(--my,-999px),#9ED9C314,transparent 62%),linear-gradient(#ffffff07 1px,transparent 1px),linear-gradient(90deg,#ffffff07 1px,transparent 1px);background-size:auto,28px 28px,28px 28px}
+.btn,#aib{will-change:translate}
+
+/* tlačítko zpět nahoru s ukazatelem scrollu */
+#top2{position:fixed;left:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:80;width:46px;height:46px;border-radius:50%;border:0;cursor:pointer;color:var(--signal);font:600 18px Geist,sans-serif;display:grid;place-items:center;
+  background:conic-gradient(var(--signal) calc(var(--k,0) * 360deg),var(--sleeper) 0);opacity:0;transform:translateY(16px) scale(.8);pointer-events:none;transition:opacity .3s,transform .4s var(--ease)}
+#top2:before{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--rail)}
+#top2 span{position:relative;transition:transform .3s var(--ease)}
+#top2.show{opacity:1;transform:none;pointer-events:auto}
+#top2:hover span{transform:translateY(-3px)}
+@media(min-width:1180px){#top2{left:auto;right:calc(20px + 190px);}}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));z-index:130;transform:translate(-50%,24px);background:var(--chalk);color:var(--ink);font:600 14px Geist,sans-serif;padding:10px 18px;border-radius:999px;box-shadow:0 12px 32px #000a;opacity:0;pointer-events:none;transition:opacity .25s,transform .4s var(--ease)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* formulář: pole se po vyplnění označí */
+#f label:has(input:not(:placeholder-shown):valid),#f label:has(textarea:not(:placeholder-shown):valid){color:var(--signal)}
+.code s{transition:opacity .3s}
+
+/* Luna: AI režim */
+#boost{margin:0 14px 10px;display:grid;gap:8px}
+#boostb{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:linear-gradient(110deg,#9ED9C31c,#9ED9C30a);border:1px solid #9ED9C355;color:var(--chalk);border-radius:14px;padding:10px 12px;font:500 13px/1.35 Geist,sans-serif;cursor:pointer;transition:border-color .2s,transform .2s var(--ease)}
+#boostb:hover:not(:disabled){border-color:var(--signal);transform:translateY(-1px)}
+#boostb:disabled{cursor:default}
+#boostb .spark{color:var(--signal);font-size:18px;animation:twinkle 2.4s ease-in-out infinite}
+@keyframes twinkle{50%{transform:scale(1.25) rotate(20deg);opacity:.6}}
+#boost .bar{height:3px;border-radius:3px;background:var(--sleeper);overflow:hidden;display:none}
+#boost.load .bar{display:block}
+#boost .bar i{display:block;height:100%;width:var(--p,0%);background:var(--signal);transition:width .3s linear}
+#boost.on{display:none}
+.aibadge{display:none;margin-left:8px;font:700 10px JBM,monospace;letter-spacing:.08em;background:var(--signal);color:var(--ink);padding:2px 6px;border-radius:4px;vertical-align:2px}
+#aip.smart .aibadge{display:inline-block}
+@keyframes orb{50%{box-shadow:0 0 0 2px var(--rail),0 0 0 3px var(--signal),0 0 22px 4px #9ED9C355}}
+#aip.think .hd .av{animation:orb 1s ease-in-out infinite}
+#aim .m.b.stream:after{content:"▍";color:var(--signal);margin-left:2px;animation:blink .8s infinite}
+@media(prefers-reduced-motion:reduce){#top2,#toast{transition:none}#boostb .spark{animation:none}}
 </style>
 <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -565,6 +608,10 @@ details p{max-width:64ch}
   <i class="prog" id="prog" aria-hidden="true"></i>
 </header>
 <div class="bgfx" aria-hidden="true"></div>
+<canvas id="dots" aria-hidden="true"></canvas>
+<button id="top2" type="button" aria-label="Back to top"><span>↑</span></button>
+<div id="toast" role="status" aria-live="polite"></div>
+
 
 <aside class="line" aria-label="Stops">
   <div class="track"><i class="car" id="car"></i></div>
@@ -771,6 +818,7 @@ const studio = {
 <div id="aip" role="dialog" aria-label="Luna">
   <div class="hd"><span class="av"></span><div class="who"><b>Luna</b><small>Tadeax Studio</small></div><button type="button" class="x" id="aire" aria-label="New chat" title="New chat"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg></button><button class="x" id="aix" type="button" aria-label="Close">×</button></div>
   <div id="aim" role="log" aria-live="polite"></div>
+  <div id="boost"><button type="button" id="boostb"><span class="spark" aria-hidden="true">✦</span><span id="boostt"></span></button><div class="bar"><i id="boostp"></i></div></div>
   <div id="aiq"></div>
   <form id="aif" autocomplete="off"><input id="ai" placeholder="Ask me anything…" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" maxlength="300" aria-label="Luna"><button class="btn p" type="submit" aria-label="Send">↑</button></form>
 </div>
@@ -1378,6 +1426,131 @@ setLang(lang);
   });
 })();
 
+</script>
+<script>
+// v3: tečkové pozadí, drobné UX, chytrá Luna (AI v prohlížeči, bez API klíče)
+(() => {
+  const $ = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
+  const rm = matchMedia('(prefers-reduced-motion: reduce)').matches, fine = matchMedia('(hover: hover)').matches;
+
+  // 1. tečky: vlna přes celou plochu, tečky utíkají a svítí u kurzoru, klik vyšle kruhovou vlnu
+  const cv = $('#dots'), cx = cv.getContext('2d'), m = { x: -999, y: -999 }, rip = [];
+  let W, H, G = 26, cols, rows, last = 0;
+  function size() {
+    const D = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    cv.width = W * D; cv.height = H * D; cx.setTransform(D, 0, 0, D, 0, 0);
+    G = W < 640 ? 22 : 26; cols = Math.ceil(W / G) + 1; rows = Math.ceil(H / G) + 1; if (rm) draw(0);
+  }
+  function draw(t) {
+    cx.clearRect(0, 0, W, H);
+    for (const r of rip) { r.r += 6; r.a *= .972; }
+    while (rip.length && rip[0].a < .05) rip.shift();
+    const ph = t * .0009 - scrollY * .002;
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+      const x = i * G + G / 2, y = j * G + G / 2, dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy) || 1;
+      const k = d < 170 ? 1 - d / 170 : 0;
+      let a = .075 + .045 * Math.sin((x * .9 + y * .6) * .006 - ph), px = x, py = y, hot = k;
+      if (k) { const f = k * k * 10; px += dx / d * f; py += dy / d * f; a += k * .55; }
+      for (const r of rip) { const rd = Math.abs(Math.hypot(x - r.x, y - r.y) - r.r); if (rd < 46) { const q = (1 - rd / 46) * r.a; a += q * .6; hot = Math.max(hot, q); } }
+      cx.fillStyle = hot > .05 ? `rgba(158,217,195,${Math.min(a, .9)})` : `rgba(255,255,255,${a})`;
+      cx.beginPath(); cx.arc(px, py, 1 + hot * 1.6, 0, 6.283); cx.fill();
+    }
+  }
+  function loop(t) {
+    if (!document.hidden) { if (t - last > 1000 / 45) { last = t; draw(t); } }
+    requestAnimationFrame(loop);
+  }
+  size(); addEventListener('resize', size);
+  addEventListener('pointermove', e => { m.x = e.clientX; m.y = e.clientY; }, { passive: true });
+  document.addEventListener('pointerleave', () => { m.x = m.y = -999; });
+  addEventListener('pointerdown', e => { if (!rm) rip.push({ x: e.clientX, y: e.clientY, r: 0, a: 1 }); });
+  if (!rm) {
+    requestAnimationFrame(loop);
+    setInterval(() => { if (!document.hidden) rip.push({ x: Math.random() * W, y: Math.random() * H, r: 0, a: .7 }); }, 6500);
+  }
+
+  // 2. světelný kruh na kartách + magnetická tlačítka
+  if (fine) {
+    addEventListener('pointermove', e => {
+      const c = e.target.closest && e.target.closest('.list li,.plogos li,.board,.depot'); if (!c) return;
+      const r = c.getBoundingClientRect(); c.style.setProperty('--mx', e.clientX - r.left + 'px'); c.style.setProperty('--my', e.clientY - r.top + 'px');
+    }, { passive: true });
+    if (!rm) qa('.btn,#aib').forEach(b => {
+      b.addEventListener('pointermove', e => { const r = b.getBoundingClientRect(); b.style.translate = ((e.clientX - r.left - r.width / 2) * .18) + 'px ' + ((e.clientY - r.top - r.height / 2) * .28) + 'px'; });
+      b.addEventListener('pointerleave', () => { b.style.translate = ''; });
+    });
+  }
+
+  // 3. tlačítko nahoru, toast, rotující věta v kódu
+  const t2 = $('#top2');
+  addEventListener('scroll', () => { t2.style.setProperty('--k', scrollY / (document.documentElement.scrollHeight - innerHeight)); t2.classList.toggle('show', scrollY > 700); }, { passive: true });
+  t2.onclick = () => scrollTo({ top: 0, behavior: rm ? 'auto' : 'smooth' });
+  const toast = t => { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 1800); };
+  $('#cp').addEventListener('click', () => toast(tr('Copied!')));
+  const NAME = { cs: 'Čeština', en: 'English', es: 'Español', de: 'Deutsch', pl: 'Polski', sk: 'Slovenčina' };
+  let armed = false; setTimeout(() => armed = true, 1500);
+  new MutationObserver(() => { if (armed) toast(NAME[lang]); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  const mood = qa('.code s').pop();
+  if (mood && !rm) { let pi = 0; setInterval(() => { mood.style.opacity = 0; setTimeout(() => { pi = (pi + 1) % PHRASES[lang].length; mood.textContent = '"' + PHRASES[lang][pi] + '"'; mood.style.opacity = 1; }, 300); }, 3200); }
+
+  // 4. Luna: chytrý režim = malý jazykový model přímo v prohlížeči (WebLLM + WebGPU), bez API klíče
+  const MODEL = 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC'; // menší a rychlejší: Qwen2.5-0.5B-Instruct-q4f16_1-MLC
+  const LN = { en: 'English', cs: 'Czech', es: 'Spanish', de: 'German', pl: 'Polish', sk: 'Slovak' };
+  const S = {
+    on: L6('Turn on smart mode: AI in your browser, ~1 GB once, no account', 'Zapnout chytrý režim: AI přímo v prohlížeči, jednou ~1 GB, bez účtu', 'Activar modo inteligente: IA en tu navegador, ~1 GB una vez', 'Smart-Modus einschalten: KI im Browser, einmalig ~1 GB', 'Włącz tryb smart: AI w przeglądarce, jednorazowo ~1 GB', 'Zapnúť inteligentný režim: AI v prehliadači, raz ~1 GB'),
+    dl: L6('Downloading model', 'Stahuji model', 'Descargando modelo', 'Lade Modell', 'Pobieram model', 'Sťahujem model'),
+    ok: L6('Smart mode is on. Ask me anything about the studio.', 'Chytrý režim je zapnutý. Zeptej se na cokoliv o studiu.', 'Modo inteligente activado. Pregúntame lo que quieras sobre el estudio.', 'Smart-Modus ist an. Frag mich alles über das Studio.', 'Tryb smart włączony. Zapytaj o cokolwiek o studiu.', 'Inteligentný režim je zapnutý. Opýtaj sa na čokoľvek o štúdiu.'),
+    nogpu: L6('This browser has no WebGPU, so I keep using my built-in answers. Try a recent Chrome or Edge.', 'Tenhle prohlížeč nemá WebGPU, takže zůstávám u vestavěných odpovědí. Zkus aktuální Chrome nebo Edge.', 'Este navegador no tiene WebGPU, sigo con mis respuestas integradas.', 'Dieser Browser hat kein WebGPU, ich bleibe bei den eingebauten Antworten.', 'Ta przeglądarka nie ma WebGPU, zostaję przy wbudowanych odpowiedziach.', 'Tento prehliadač nemá WebGPU, zostávam pri vstavaných odpovediach.'),
+    err: L6('Smart mode could not start (offline?). Built-in answers stay on.', 'Chytrý režim se nepodařilo spustit (jsi online? V náhledu/sandboxu to nejde, otevři soubor přímo v Chrome). Zůstávají vestavěné odpovědi.', 'No se pudo iniciar el modo inteligente. Siguen las respuestas integradas.', 'Smart-Modus konnte nicht starten. Eingebaute Antworten bleiben aktiv.', 'Nie udało się uruchomić trybu smart. Zostają wbudowane odpowiedzi.', 'Inteligentný režim sa nepodarilo spustiť. Zostávajú vstavané odpovede.')
+  };
+  const aipEl = $('#aip'), bx = $('#boost'), bb = $('#boostb'), bt = $('#boostt');
+  aipEl.querySelector('.who b').insertAdjacentHTML('beforeend', '<i class="aibadge">AI</i>');
+  let eng = null, loading = false, busy = false; const hist = [];
+  const label = () => { if (!loading) bt.textContent = S.on[lang]; };
+  label(); new MutationObserver(label).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+
+  async function boot() {
+    if (loading || eng) return;
+    if (!navigator.gpu) { msg(S.nogpu[lang], 'b'); bx.classList.add('on'); return; }
+    loading = true; bx.classList.add('load'); bb.disabled = true;
+    try {
+      let wl, lastErr;
+      for (const u of ['https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.79/+esm', 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm/+esm', 'https://esm.run/@mlc-ai/web-llm', 'https://esm.sh/@mlc-ai/web-llm']) {
+        try { wl = await import(u); break; } catch (e) { lastErr = e; }
+      }
+      if (!wl) throw lastErr;
+      eng = await wl.CreateMLCEngine(MODEL, { initProgressCallback: r => { const p = Math.round((r.progress || 0) * 100); bx.style.setProperty('--p', p + '%'); $('#boostp').style.setProperty('--p', p + '%'); bt.textContent = S.dl[lang] + ' ' + p + ' %'; } });
+      bx.classList.add('on'); aipEl.classList.add('smart'); msg(S.ok[lang], 'b');
+      try { localStorage.setItem('luna-ai', '1'); } catch (e) {}
+    } catch (e) { console.error('Luna AI:', e); msg(S.err[lang] + ' [' + String((e && e.message) || e).slice(0, 140) + ']', 'b'); loading = false; bx.classList.remove('load'); bb.disabled = false; label(); }
+  }
+  bb.onclick = boot;
+  $('#aib').addEventListener('click', () => { try { if (localStorage.getItem('luna-ai') === '1' && navigator.gpu) setTimeout(boot, 300); } catch (e) {} });
+
+  const sysPrompt = () => {
+    const facts = docs().map(d => d.t + ': ' + d.x).join('\n').slice(0, 3200);
+    return `You are Luna, the friendly assistant on the website of Tadeax Studio (Tadeáš, a Czech YouTuber and programmer). Reply in ${LN[lang]}, casual tone, max 3 short sentences. Use ONLY the facts below. Never invent prices, dates or projects. If unknown or about price, say the price depends on the project and send the person to the contact form or tad.studio.cz@gmail.com.\n\nFACTS:\n${facts}\nServices: website redesign, new websites, Roblox Luau scripts, YouTube thumbnails, logos, partnerships.`;
+  };
+  const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+  const quick = /^(open|show|go to|take me|otevri|ukaz|prejdi|zobraz|jdi|[\d\s+\-*/().,x^]+$)|speak |mluv |prepni|zmen jazyk/;
+  const rules = window.ask;
+  window.ask = function (q, id) {
+    q = (q || '').trim();
+    if (!eng || id || !q || quick.test(nr(q)) || busy) return rules(q, id);
+    return smart(q);
+  };
+  async function smart(q) {
+    busy = true; msg(q, 'u'); aipEl.classList.add('think');
+    const d = msg('<span class="dots"><span></span><span></span><span></span></span>', 'b', true); let t = '';
+    try {
+      const res = await eng.chat.completions.create({ messages: [{ role: 'system', content: sysPrompt() }, ...hist.slice(-6), { role: 'user', content: q }], stream: true, temperature: .5, max_tokens: 220 });
+      d.classList.add('stream');
+      for await (const c of res) { t += c.choices[0]?.delta?.content || ''; d.innerHTML = fmt(t); aim.scrollTop = aim.scrollHeight; }
+      hist.push({ role: 'user', content: q }, { role: 'assistant', content: t });
+    } catch (e) { console.error(e); d.innerHTML = CH.fb[lang]; }
+    d.classList.remove('stream'); aipEl.classList.remove('think'); busy = false; ctx(['contact', 'services', 'portfolio']);
+  }
+})();
 </script>
 </body>
 </html>
