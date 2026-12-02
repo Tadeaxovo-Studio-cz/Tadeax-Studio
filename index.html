@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Tadeax Studio. Texts in this file are English source keys; assets/i18n-new.js + assets/legacy.js (dictionary T) swap them into cs/es/de/pl/sk. -->
 <html lang="cs">
 <head>
 <meta charset="UTF-8">
@@ -1509,26 +1510,39 @@ setLang(lang);
   const label = () => { if (!loading) bt.textContent = S.on[lang]; };
   label(); new MutationObserver(label).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 
+  let mode = '', gen = null, TS = null;
+  const imp = async us => { let le; for (const u of us) { try { return await import(u); } catch (e) { le = e; } } throw le; };
+  const prog = r => { const p = Math.round((r.progress || 0) * 100); bx.style.setProperty('--p', p + '%'); $('#boostp').style.setProperty('--p', p + '%'); bt.textContent = S.dl[lang] + ' ' + p + ' %'; };
+  async function bootGPU() {
+    const ad = navigator.gpu && await navigator.gpu.requestAdapter().catch(() => null);
+    if (!ad) throw new Error('no-gpu');
+    const wl = await imp(['https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.79/+esm', 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm/+esm', 'https://esm.run/@mlc-ai/web-llm', 'https://esm.sh/@mlc-ai/web-llm']);
+    eng = await wl.CreateMLCEngine(MODEL, { initProgressCallback: prog }); mode = 'gpu';
+  }
+  async function bootCPU() {
+    const tf = await imp(['https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/+esm', 'https://cdn.jsdelivr.net/npm/@huggingface/transformers/+esm', 'https://esm.sh/@huggingface/transformers']);
+    gen = await tf.pipeline('text-generation', 'onnx-community/Qwen2.5-0.5B-Instruct', { dtype: 'q4', device: 'wasm', progress_callback: r => { if (r.status === 'progress') prog({ progress: (r.progress || 0) / 100 }); } });
+    TS = tf.TextStreamer; eng = gen; mode = 'cpu';
+  }
   async function boot() {
     if (loading || eng) return;
-    if (!navigator.gpu) { msg(S.nogpu[lang], 'b'); bx.classList.add('on'); return; }
     loading = true; bx.classList.add('load'); bb.disabled = true;
     try {
-      let wl, lastErr;
-      for (const u of ['https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.79/+esm', 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm/+esm', 'https://esm.run/@mlc-ai/web-llm', 'https://esm.sh/@mlc-ai/web-llm']) {
-        try { wl = await import(u); break; } catch (e) { lastErr = e; }
+      try { await bootGPU(); }
+      catch (e1) {
+        console.warn('Luna GPU:', e1);
+        msg(L6('No usable GPU found, so I switch to a smaller model on your CPU (~400 MB, slower but works).', 'Nenašla jsem použitelné GPU, takže přepínám na menší model na procesoru (~400 MB, pomalejší, ale funguje).', 'No hay GPU utilizable, cambio a un modelo más pequeño en la CPU (~400 MB, más lento).', 'Keine nutzbare GPU gefunden, ich wechsle auf ein kleineres Modell auf der CPU (~400 MB, langsamer).', 'Brak użytecznego GPU, przełączam na mniejszy model na CPU (~400 MB, wolniej).', 'Nenašla som použiteľné GPU, prepínam na menší model na procesore (~400 MB, pomalšie).')[lang], 'b');
+        await bootCPU();
       }
-      if (!wl) throw lastErr;
-      eng = await wl.CreateMLCEngine(MODEL, { initProgressCallback: r => { const p = Math.round((r.progress || 0) * 100); bx.style.setProperty('--p', p + '%'); $('#boostp').style.setProperty('--p', p + '%'); bt.textContent = S.dl[lang] + ' ' + p + ' %'; } });
       bx.classList.add('on'); aipEl.classList.add('smart'); msg(S.ok[lang], 'b');
       try { localStorage.setItem('luna-ai', '1'); } catch (e) {}
     } catch (e) { console.error('Luna AI:', e); msg(S.err[lang] + ' [' + String((e && e.message) || e).slice(0, 140) + ']', 'b'); loading = false; bx.classList.remove('load'); bb.disabled = false; label(); }
   }
   bb.onclick = boot;
-  $('#aib').addEventListener('click', () => { try { if (localStorage.getItem('luna-ai') === '1' && navigator.gpu) setTimeout(boot, 300); } catch (e) {} });
+  $('#aib').addEventListener('click', () => { try { if (localStorage.getItem('luna-ai') === '1') setTimeout(boot, 300); } catch (e) {} });
 
   const sysPrompt = () => {
-    const facts = docs().map(d => d.t + ': ' + d.x).join('\n').slice(0, 3200);
+    const facts = docs().map(d => d.t + ': ' + d.x).join('\n').slice(0, mode === 'cpu' ? 1500 : 3200);
     return `You are Luna, the friendly assistant on the website of Tadeax Studio (Tadeáš, a Czech YouTuber and programmer). Reply in ${LN[lang]}, casual tone, max 3 short sentences. Use ONLY the facts below. Never invent prices, dates or projects. If unknown or about price, say the price depends on the project and send the person to the contact form or tad.studio.cz@gmail.com.\n\nFACTS:\n${facts}\nServices: website redesign, new websites, Roblox Luau scripts, YouTube thumbnails, logos, partnerships.`;
   };
   const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
@@ -1543,11 +1557,19 @@ setLang(lang);
     busy = true; msg(q, 'u'); aipEl.classList.add('think');
     const d = msg('<span class="dots"><span></span><span></span><span></span></span>', 'b', true); let t = '';
     try {
-      const res = await eng.chat.completions.create({ messages: [{ role: 'system', content: sysPrompt() }, ...hist.slice(-6), { role: 'user', content: q }], stream: true, temperature: .5, max_tokens: 220 });
+      const msgs = [{ role: 'system', content: sysPrompt() }, ...hist.slice(mode === 'cpu' ? -2 : -6), { role: 'user', content: q }];
+      if (mode === 'cpu') {
+        d.classList.add('stream');
+        const st = new TS(gen.tokenizer, { skip_prompt: true, skip_special_tokens: true, callback_function: x => { t += x; d.innerHTML = fmt(t); aim.scrollTop = aim.scrollHeight; } });
+        await gen(msgs, { max_new_tokens: 130, do_sample: false, repetition_penalty: 1.1, streamer: st });
+        hist.push({ role: 'user', content: q }, { role: 'assistant', content: t });
+        throw 0;
+      }
+      const res = await eng.chat.completions.create({ messages: msgs, stream: true, temperature: .5, max_tokens: 220 });
       d.classList.add('stream');
       for await (const c of res) { t += c.choices[0]?.delta?.content || ''; d.innerHTML = fmt(t); aim.scrollTop = aim.scrollHeight; }
       hist.push({ role: 'user', content: q }, { role: 'assistant', content: t });
-    } catch (e) { console.error(e); d.innerHTML = CH.fb[lang]; }
+    } catch (e) { if (e !== 0) { console.error(e); d.innerHTML = CH.fb[lang]; } }
     d.classList.remove('stream'); aipEl.classList.remove('think'); busy = false; ctx(['contact', 'services', 'portfolio']);
   }
 })();
