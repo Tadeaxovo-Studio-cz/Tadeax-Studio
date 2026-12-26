@@ -2237,7 +2237,7 @@ bg('#travel',(x,w,h,t,px,py)=>{x.fillStyle=C;for(let i=14;i<w;i+=30)for(let j=14
 /* Neon logo */
 
 /* Stardust, mushroom puff, star burst */
-const c=document.createElement('canvas');c.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:199';document.body.append(c);
+const c=document.createElement('canvas');c.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:199';
 let P=[],lx=0,ly=0;const add=(x,y,vx,vy,s,star)=>P.length<500&&P.push({x,y,vx,vy,s,star,a:1});
 if(!R){addEventListener('pointermove',e=>{const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;for(let i=0;i<3;i++)add(lx+Math.random()*8-4,ly+Math.random()*8-4,dx*.03+Math.random()-.5,dy*.03+Math.random()-.5,1.5)});
 addEventListener('pointerdown',e=>{const b=e.target.closest('.btn');for(let i=0;i<50;i++){const a=Math.random()*6.28,v=1+Math.random()*4,cap=i>18;
@@ -5259,5 +5259,44 @@ b.onclick=()=>{d.firstChild.src=m.src;d.firstChild.alt=m.alt;d.showModal()};w.ap
 const T={cs:'Recenze zákazníků',en:'Customer reviews',es:'Opiniones de clientes',de:'Kundenbewertungen',pl:'Opinie klientów',sk:'Recenzie zákazníkov'};
 const up=()=>{const l=document.documentElement.lang;c.querySelector('h2').textContent=T[l]||T.en;imgs[1].src=l==='cs'?J.cs:J.en};
 up();new MutationObserver(up).observe(document.documentElement,{attributeFilter:['lang']});at.before(c)})()</script>
+<style>html.paged body main>section#home.pg:not(.act){display:none!important}</style>
+<style>
+html body #home .tiles .tile{width:clamp(150px,min(21vw,30svh),230px)!important;margin-inline:-6px!important}
+html body #home .tiles .tile img{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none;object-fit:cover!important;scale:1!important}
+html body #home .tile:nth-child(1){--a:-9deg;--y:30px;--z:1}html body #home .tile:nth-child(2){--a:-3deg;--y:0px;--z:2}
+html body #home .tile:nth-child(3){--a:3deg;--y:0px;--z:2}html body #home .tile:nth-child(4){--a:9deg;--y:30px;--z:1}
+html body #home .tiles .tile span{top:12px!important;bottom:auto!important;left:14px!important}
+@media(max-width:700px){html body #home .tiles .tile{width:calc(50% - 8px)!important;margin:0!important;--a:0deg!important}}
+</style>
+<script>(()=>{const src=[...document.querySelectorAll('#home .lpg>a')],t=document.querySelector('#home .tiles');if(!t||!src.length)return;
+const made=src.map(a=>{const e=document.createElement('a'),m=new Image(),l=document.createElement('span');e.className='tile';e.href=a.getAttribute('href');m.src=a.querySelector('img').getAttribute('src');m.alt='';e.append(m,l);return[e,l,a.querySelector('h3')]});
+t.replaceChildren(...made.map(x=>x[0]));
+const up=()=>made.forEach(([e,l,h])=>{if(l.textContent!==h.textContent)l.textContent=h.textContent});
+up();made.forEach(([,,h])=>new MutationObserver(up).observe(h,{childList:true,characterData:true,subtree:true}))})()</script>
+<style>
+#lens,#dots{display:none!important}
+/* start button */
+html body #home .hcopy .row .btn.p:after{content:""!important;rotate:0deg!important;background:#14101f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15M13 5l7 7-7 7'/%3E%3C/svg%3E")!important;position:static!important;border-radius:50%!important;box-shadow:inset 0 0 0 14px #14101f}
+html body #home .hcopy .row .btn.p:after{background:#ffd166!important;box-shadow:none!important;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15M13 5l7 7-7 7'/%3E%3C/svg%3E") center/22px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15M13 5l7 7-7 7'/%3E%3C/svg%3E") center/22px no-repeat;transition:translate .25s}
+html body #home .hcopy .row .btn.p{padding-right:18px!important;animation:glow 2.8s ease-in-out infinite;color:#14101f!important}
+html body #home .hcopy .row .btn.p:after{background:#14101f!important}
+html body #home .hcopy .row .btn.p:hover:after{translate:6px 0;rotate:0deg!important}
+@keyframes glow{50%{box-shadow:0 14px 48px #ffb627aa,0 0 0 8px #ffb62718}}
+/* back to top */
+html body #top2{width:54px;height:54px;font-size:0!important;box-shadow:0 12px 30px #0009}
+html body #top2 *{font-size:0!important}
+html body #top2:after{content:"";position:absolute;width:24px;height:24px;background:#ffb627;rotate:-90deg;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15M13 5l7 7-7 7'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15M13 5l7 7-7 7'/%3E%3C/svg%3E") center/contain no-repeat;transition:translate .25s}
+html body #top2:hover:after{translate:0 -4px}
+/* review pyramid */
+#reviews .wall{grid-template-columns:1fr 1fr!important;gap:0 4px!important;max-width:820px;margin:0 auto!important;align-items:end!important}
+#reviews button{translate:none!important;transform-origin:50% 100%}
+#reviews button:nth-child(3){grid-area:1/1/2/3;justify-self:center;width:min(390px,100%);rotate:-2deg!important;margin-bottom:-6px;z-index:3;position:relative}
+#reviews button:nth-child(1){grid-area:2/1;rotate:5deg!important}
+#reviews button:nth-child(2){grid-area:2/2;rotate:-5deg!important}
+#reviews button:is(:hover,:focus-visible){scale:1.05;z-index:5!important;position:relative}
+#reviews button:nth-child(1):hover,#reviews button:nth-child(2):hover{rotate:0deg!important}
+@media(max-width:700px){#reviews .wall{grid-template-columns:1fr!important;gap:6px!important}#reviews button:nth-child(n){grid-area:auto;width:100%;margin:0}#reviews button:nth-child(3){order:-1;width:88%}#reviews button:nth-child(1){rotate:3deg!important}#reviews button:nth-child(2){rotate:-3deg!important}}
+@media(prefers-reduced-motion:reduce){html body #home .hcopy .row .btn.p{animation:none}}
+</style>
 </body>
 </html>
