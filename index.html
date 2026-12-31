@@ -6122,6 +6122,10 @@ find.oninput=()=>{const w=norm(find.value).split(/\s+/).filter(Boolean),hit=[...
 b.addEventListener('click',async e=>{const h=e.target.closest('[data-h]')?.dataset.h;if(h==='reload')location.reload();if(h==='mail'){const k=e.target;try{await navigator.clipboard.writeText(ME);k.textContent=t('Zkopírováno','Copied')}catch(x){k.textContent=ME}}if(e.target.closest('a[href^="#"],[data-cc]'))m.remove()})}
 addEventListener('keydown',e=>{if(e.key==='Escape')$('.txm')?.remove()});
 addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('button,a');if(t&&/^(pomoc|help|ayuda|hilfe)$/i.test(t.textContent.trim())){e.preventDefault();e.stopImmediatePropagation();help()}},true);
+/* Admin: funguje i pro kopie odkazu, které si vytváří menu, a pro adresu #admin */
+addEventListener('click',e=>{if(e.target.closest?.('a[href="#admin"]')){e.preventDefault();if(!$('.txm'))login()}},true);
+const hashAdmin=()=>{if(location.hash==='#admin'&&!$('.txm')){history.replaceState(null,'',location.pathname+location.search);login()}};
+addEventListener('hashchange',hashAdmin);setTimeout(hashAdmin);
 /* analytika: až po souhlasu */
 const AK='tx-analytics';
 async function stats(){try{const u='https://www.gstatic.com/firebasejs/13.5.1/firebase-',[A,N]=await Promise.all([import(u+'app.js'),import(u+'analytics.js')]);if(await N.isSupported())N.getAnalytics(A.initializeApp(firebaseConfig))}catch(e){console.error('Analytics:',e)}}
@@ -6162,7 +6166,7 @@ if(/FBAN|FBAV|Instagram|TikTok|Snapchat|; wv\)/.test(navigator.userAgent))m.text
 if(location.protocol==='file:')m.textContent=why({code:'auth/operation-not-supported-in-this-environment'});
 ready.then(()=>{if(!g.isConnected)return;if(admin()){g.parentNode.remove();panel();return}go.disabled=false;go.textContent='Přihlásit přes Google'},()=>m.textContent='Firebase se nenačetl. Zkontroluj internet nebo blokování reklam a obnov stránku.');
 go.onclick=()=>{go.disabled=true;m.textContent='';fb.in().then(async r=>{if(admin()){g.parentNode.remove();panel()}else{const mail=r.user.email;await fb.out();m.textContent=`Účet ${mail} nemá přístup.`;go.disabled=false}}).catch(e=>{m.textContent=why(e);go.disabled=false})}}
-for(const[s,c]of[['#links',''],['#mnav','mi'],['#smlist','']]){const n=$(s);if(!n)continue;const a=el('a',c,'<span>Admin</span>');a.href='#admin';a.onclick=e=>{e.preventDefault();e.stopPropagation();login()};if(n.tagName==='UL'||n.tagName==='OL'){const li=el('li');li.append(a);n.append(li)}else n.append(a)}
+for(const[s,c]of[['#links',''],['#mnav','mi'],['#smlist','']]){const n=$(s);if(!n)continue;const a=el('a',c,'<span>Admin</span>');a.href='#admin';if(n.tagName==='UL'||n.tagName==='OL'){const li=el('li');li.append(a);n.append(li)}else n.append(a)}
 })();
 </script>
 <style id="tx-motion">
